@@ -595,10 +595,8 @@
   .modal-gallery{
     background: var(--panel-hi);
   }
-  html.modal-open, body.modal-open{
-    overflow: hidden;
-    height: 100%;
-  }
+  html.modal-open{ overflow: hidden; }
+  body.modal-open{ overflow: hidden; position: fixed; left:0; right:0; width:100%; }
 
   .modal-gallery-main{
     height: 42vh;
@@ -1628,7 +1626,14 @@ function updateModalQtyDisplay(){
   document.getElementById("modalQtyDisplay").textContent = modalQty;
 }
 
+// Remember where the visitor was, so closing a window brings them back to the same spot (not the top of the page).
+let lockedScrollY = 0, scrollLocked = false;
 function lockScroll(){
+  if(!scrollLocked){
+    lockedScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.body.style.top = (-lockedScrollY) + "px";
+    scrollLocked = true;
+  }
   document.documentElement.classList.add("modal-open");
   document.body.classList.add("modal-open");
 }
@@ -1637,6 +1642,14 @@ function unlockScroll(){
   if(!modalOverlay.classList.contains("open") && !document.getElementById("cartOverlay").classList.contains("open")){
     document.documentElement.classList.remove("modal-open");
     document.body.classList.remove("modal-open");
+    if(scrollLocked){
+      scrollLocked = false;
+      document.body.style.top = "";
+      const root = document.documentElement;
+      root.style.scrollBehavior = "auto";          // jump back instantly, no smooth scroll animation
+      window.scrollTo(0, lockedScrollY);
+      root.style.scrollBehavior = "";
+    }
   }
 }
 
@@ -1952,13 +1965,13 @@ const PL = {
     subtotal:"Subtotal", discount:"Package discount", total:"Estimated total",
     yourName:"Your name", namePh:"e.g. Ahmed Mostafa", nameReq:"Please enter your name first.",
     sendWa:"Send my request on WhatsApp", dlPdf:"Download PDF", restart:"Start over",
-    disc:"This is an estimate based on your choices. The final price is confirmed by our team after reviewing your home.",
+    disc:"This is an estimate based on your choices. The final price is confirmed by our team after an inspection and a chat on WhatsApp.",
     attach:"Want a PDF copy? Press \"Download PDF\", then choose \"Save as PDF\" in the window that opens, and attach the file in the WhatsApp chat.",
     printHint:"Choose \"Save as PDF\" as the printer, then save.", printBtn:"Save / Print PDF",
     pdfFail:"Couldn't create the PDF (please check your internet connection and try again).",
     how:"How does it work?",
     waIntro:"Hi! I planned my smart home on your website:", customer:"Name", pdfNote:"I can send the PDF quote too.",
-    pdfTitle:"Smart Home Quotation", pdfFor:"Prepared for", pdfDate:"Date", pdfFoot:"Estimated price — the final price is confirmed after reviewing the home.",
+    pdfTitle:"Smart Home Quotation", pdfFor:"Prepared for", pdfDate:"Date", pdfFoot:"Estimated price — the final price is confirmed after an inspection and a chat on WhatsApp.",
     lightType:"Switch type", lightLines:"How many lines (buttons) on one switch?", linesWord:"lines", lightCount:"Number of switches", viewProd:"View product",
     lightHint:"Count the buttons on one of your current switches. Each button controls one light.",
     qFloors:"How many floors does your villa have?", qFloorsH:"Count the ground floor too. Next you'll choose the rooms on each floor.",
@@ -1983,13 +1996,13 @@ const PL = {
     subtotal:"المجموع", discount:"خصم الباكدج", total:"التكلفة التقديرية",
     yourName:"اسمك", namePh:"مثال: أحمد مصطفى", nameReq:"من فضلك اكتب اسمك الأول.",
     sendWa:"ابعت طلبي على واتساب", dlPdf:"تحميل PDF", restart:"ابدأ من الأول",
-    disc:"دي تكلفة تقديرية حسب اختياراتك. السعر النهائي بيتأكد من فريقنا بعد مراجعة بيتك.",
+    disc:"دي تكلفة تقديرية حسب اختياراتك. السعر النهائي بيتأكد من فريقنا بعد المعاينة والتحدث عبر الواتساب.",
     attach:"عايز نسخة PDF؟ اضغط \"تحميل PDF\" واختار \"حفظ كملف PDF\" من النافذة اللي هتفتح، وبعدين ارفق الملف في محادثة واتساب.",
     printHint:"اختار \"حفظ كملف PDF\" كطابعة، وبعدين احفظ.", printBtn:"حفظ / طباعة PDF",
     pdfFail:"مقدرناش نعمل ملف PDF (اتأكد من اتصال الإنترنت وجرب تاني).",
     how:"إزاي بيشتغل؟",
     waIntro:"مرحباً! خططت بيتي الذكي على موقعكم:", customer:"الاسم", pdfNote:"وأقدر أبعتلكم عرض السعر PDF كمان.",
-    pdfTitle:"عرض سعر بيت ذكي", pdfFor:"أُعدّ للعميل", pdfDate:"التاريخ", pdfFoot:"سعر تقديري — السعر النهائي يتأكد بعد مراجعة البيت.",
+    pdfTitle:"عرض سعر بيت ذكي", pdfFor:"أُعدّ للعميل", pdfDate:"التاريخ", pdfFoot:"سعر تقديري — السعر النهائي يتأكد بعد المعاينة والتحدث عبر الواتساب.",
     lightType:"نوع المفتاح", lightLines:"كام خط (زرار) في المفتاح الواحد؟", linesWord:"خط", lightCount:"عدد المفاتيح", viewProd:"شوف المنتج",
     lightHint:"عدّ الأزرار في واحد من مفاتيحك الحالية. كل زرار بيتحكم في نور واحد.",
     qFloors:"الفيلا عندك كام دور؟", qFloorsH:"احسب الدور الأرضي كمان. بعدها هتختار الغرف في كل دور.",

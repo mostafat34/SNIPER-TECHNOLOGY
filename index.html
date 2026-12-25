@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nestlink — Smart Home Devices</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
   .sold-out-badge{
   position:absolute;
@@ -683,6 +685,9 @@
   .step-icon svg{ width:20px; height:20px; stroke:var(--amber); }
   .step h3{ font-size:1rem; font-weight:600; margin-bottom:8px; }
   .step p{ color:var(--text-muted); font-size:0.9rem; }
+  .steps-4{ grid-template-columns: repeat(4, 1fr); }
+  #how .section-head h2, #how .section-head p{ text-shadow:0 1px 10px rgba(0,0,0,.85); }
+  #how .section-head p{ color:#C9D0DA; }
 
   /* ---------- CTA band ---------- */
   .cta-band{
@@ -737,6 +742,7 @@
   @media (max-width: 900px){
     .grid{ grid-template-columns: repeat(2, 1fr); }
     .steps{ grid-template-columns: 1fr; }
+    .steps-4{ grid-template-columns: repeat(2, 1fr); }
     .hero-grid{ grid-template-columns: 1fr; }
     .hero-visual{ order:-1; max-width: 340px; margin:0 auto; }
   }
@@ -759,6 +765,175 @@
     .fab{ display:flex; }
     .stat-row{ gap:20px; }
   }
+
+  /* ---------- Smart home planner ---------- */
+  #plannerApp{ scroll-margin-top: 90px; }
+  .pl-wrap{ background: var(--panel); border:1px solid var(--line); border-radius:20px; padding:28px; }
+  .pl-intro{ display:flex; gap:20px; align-items:center; background: var(--panel-hi); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-bottom:24px; }
+  .pl-intro .pl-anim-sm{ width:170px; flex-shrink:0; }
+  .pl-intro h4{ margin:0 0 6px; font-size:1rem; font-family:'Space Grotesk','Inter',sans-serif; }
+  .pl-intro p{ margin:0; color: var(--text-muted); font-size:.9rem; }
+  .pl-steps{ display:flex; gap:8px; margin-bottom:26px; }
+  .pl-step{ flex:1; }
+  .pl-step .bar{ height:4px; border-radius:4px; background: var(--line); overflow:hidden; position:relative; }
+  .pl-step .bar::after{ content:""; position:absolute; inset:0; background: var(--amber); transform:scaleX(0); transform-origin:left; transition: transform .4s ease; }
+  html[dir="rtl"] .pl-step .bar::after{ transform-origin:right; }
+  .pl-step.done .bar::after, .pl-step.active .bar::after{ transform:scaleX(1); }
+  .pl-step span{ display:block; margin-top:8px; font-size:.78rem; color: var(--text-muted); }
+  .pl-step.active span{ color: var(--amber); font-weight:600; }
+  .pl-q{ font-family:'Space Grotesk','Inter',sans-serif; font-size:1.35rem; font-weight:600; margin:0 0 6px; }
+  .pl-hint{ color: var(--text-muted); font-size:.9rem; margin:0 0 20px; }
+  .pl-types{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .pl-type{ background: var(--panel-hi); border:2px solid var(--line); border-radius:16px; padding:16px; text-align:center; color: var(--text); transition: border-color .15s, transform .15s; }
+  .pl-type:hover{ border-color:#454e5c; transform: translateY(-2px); }
+  .pl-type.sel{ border-color: var(--amber); background: var(--amber-soft); }
+  .pl-type svg{ width:100%; max-width:210px; height:auto; margin:0 auto 10px; }
+  .pl-type b{ display:block; font-size:1.05rem; }
+  .pl-type small{ color: var(--text-muted); }
+  .pl-rooms{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .pl-room{ display:flex; align-items:center; gap:12px; background: var(--panel-hi); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .pl-room .ico{ width:42px; height:42px; border-radius:10px; background: var(--amber-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pl-room .ico svg{ width:23px; height:23px; stroke: var(--amber); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .pl-room .lbl{ flex:1; font-size:.92rem; font-weight:500; }
+  .pl-count{ display:flex; align-items:center; gap:10px; }
+  .pl-count button{ width:32px; height:32px; border-radius:8px; border:1px solid var(--line); background: var(--panel); color: var(--text); font-size:1.1rem; }
+  .pl-count button:hover{ border-color: var(--teal); }
+  .pl-count span{ min-width:22px; text-align:center; font-weight:700; }
+  .pl-pkgs{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .pl-pkg{ background: var(--panel-hi); border:1px solid var(--line); color: var(--text-muted); padding:10px 16px; border-radius:14px; font-size:.9rem; text-align:start; }
+  .pl-pkg small{ display:block; font-size:.74rem; opacity:.85; margin-top:2px; }
+  .pl-pkg.sel{ border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .pl-devs{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+  .pl-dev{ background: var(--panel-hi); border:2px solid var(--line); border-radius:14px; padding:14px; display:flex; gap:14px; transition: border-color .15s; }
+  .pl-dev.on{ border-color: var(--amber); }
+  .pl-dev.off{ opacity:.45; }
+  .pl-dev .thumb{ width:88px; height:88px; border-radius:10px; background: var(--panel); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pl-dev .thumb img{ width:100%; height:100%; object-fit:contain; }
+  .pl-dev .thumb svg{ width:42px; height:42px; stroke: var(--amber); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .pl-dev .info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .pl-dev h4{ margin:0; font-size:.98rem; }
+  .pl-dev p{ margin:0; color: var(--text-muted); font-size:.82rem; line-height:1.45; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .pl-dev .meta{ font-size:.8rem; color: var(--teal); }
+  .pl-dev .unit{ font-size:.8rem; color: var(--text); font-weight:600; }
+  .pl-dev .row{ display:flex; gap:12px; margin-top:auto; padding-top:6px; align-items:center; flex-wrap:wrap; }
+  .pl-toggle{ border:1px solid var(--line); background: var(--panel); color: var(--text); border-radius:999px; padding:7px 16px; font-size:.84rem; font-weight:600; }
+  .pl-toggle[disabled]{ cursor:not-allowed; }
+  .pl-dev.on .pl-toggle{ background: var(--amber); color:#20140A; border-color: var(--amber); }
+  .pl-help{ background:none; border:none; color: var(--teal); font-size:.82rem; padding:0; text-decoration:underline; }
+  .pl-foot{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:26px; padding-top:18px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .pl-total{ font-family:'Space Grotesk','Inter',sans-serif; font-size:1.02rem; }
+  .pl-total b{ color: var(--amber); font-size:1.3rem; }
+  .pl-nav{ display:flex; gap:10px; }
+  .btn-primary[disabled]{ opacity:.4; pointer-events:none; }
+  .pl-table-wrap{ overflow-x:auto; }
+  .pl-table{ width:100%; border-collapse:collapse; font-size:.9rem; }
+  .pl-table th, .pl-table td{ padding:10px 8px; border-bottom:1px solid var(--line); text-align:start; vertical-align:top; }
+  .pl-table th{ color: var(--text-muted); font-weight:500; font-size:.8rem; }
+  .pl-table td.num, .pl-table th.num{ text-align:end; white-space:nowrap; }
+  .pl-where{ font-size:.75rem; color: var(--text-muted); margin-top:2px; }
+  .pl-sum-row{ display:flex; justify-content:space-between; padding:8px 8px 0; font-size:.9rem; color: var(--text-muted); }
+  .pl-sum-total{ display:flex; justify-content:space-between; align-items:baseline; padding:14px 8px 4px; font-family:'Space Grotesk','Inter',sans-serif; font-size:1.1rem; }
+  .pl-sum-total b{ color: var(--amber); font-size:1.7rem; }
+  .pl-chips{ display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+  .pl-chip{ background: var(--panel-hi); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:.8rem; color: var(--text-muted); }
+  .pl-name{ margin:20px 0 6px; }
+  .pl-name label{ display:block; font-size:.85rem; color: var(--text-muted); margin-bottom:6px; }
+  .pl-name input{ width:100%; background: var(--panel-hi); border:1px solid var(--line); color: var(--text); padding:11px 14px; border-radius:10px; font-size:.95rem; font-family:inherit; }
+  .pl-name input:focus{ border-color: var(--amber); }
+  .pl-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .pl-note{ color: var(--text-muted); font-size:.8rem; margin-top:12px; }
+  .pl-alexa{ margin-top:16px; padding:12px 14px; border:1px dashed var(--teal); border-radius:12px; background:rgba(95,211,196,.07); color:var(--text); font-size:.86rem; line-height:1.5; }
+  .pl-alexa b{ color: var(--teal); }
+  .pl-modal{ position:fixed; inset:0; background: rgba(10,12,15,.75); backdrop-filter: blur(4px); display:none; align-items:center; justify-content:center; z-index:120; padding:16px; }
+  .pl-modal.open{ display:flex; }
+  .pl-modal-card{ background: var(--panel); border:1px solid var(--line); border-radius:18px; width:100%; max-width:460px; max-height:90vh; overflow:auto; padding:20px; position:relative; }
+  .pl-modal-card h3{ margin:0 36px 4px 0; font-size:1.15rem; }
+  html[dir="rtl"] .pl-modal-card h3{ margin:0 0 4px 36px; }
+  .pl-x{ position:absolute; top:12px; inset-inline-end:12px; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background: var(--panel-hi); color: var(--text); }
+  .pl-anim{ background:#171B21; border:1px solid var(--line); border-radius:12px; margin:12px 0 14px; overflow:hidden; }
+  .pl-anim svg{ width:100%; height:auto; display:block; }
+  .pl-modal-card h5{ margin:0 0 6px; font-size:.85rem; color: var(--teal); font-weight:600; }
+  .pl-modal-card ol{ margin:0; padding-inline-start:22px; color: var(--text-muted); font-size:.92rem; line-height:1.75; }
+
+  .pl-floors{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
+  .pl-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin:0 0 16px; }
+  .pl-tab{ background: var(--panel-hi); border:1px solid var(--line); color: var(--text-muted); padding:8px 16px; border-radius:999px; font-size:.88rem; }
+  .pl-tab.sel{ border-color: var(--amber); color: var(--amber); background: var(--amber-soft); font-weight:600; }
+  .pl-light{ margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .pl-lbl{ font-size:.78rem; color: var(--text-muted); margin-top:4px; }
+  .pl-opts{ display:flex; gap:8px; flex-wrap:wrap; }
+  .pl-opt{ flex:1; min-width:120px; background: var(--panel); border:1px solid var(--line); color: var(--text-muted); border-radius:10px; padding:8px 10px; text-align:start; font-size:.82rem; }
+  .pl-opt b{ display:block; color: var(--text); font-size:.86rem; }
+  .pl-opt small{ display:block; margin-top:2px; line-height:1.35; font-size:.74rem; }
+  .pl-opt.small{ flex:0 0 auto; min-width:0; padding:7px 16px; color: var(--text); font-weight:600; }
+  .pl-opt.sel{ border-color: var(--amber); background: var(--amber-soft); }
+  .pl-light .pl-count{ margin-top:2px; }
+  /* animations used by the explainer scenes */
+  .pl-svg *{ transform-box: fill-box; transform-origin: center; }
+  .pl-dash{ animation: pl-dashk 1s linear infinite; }
+  @keyframes pl-dashk{ to{ stroke-dashoffset:-22; } }
+  .pl-btnp{ animation: pl-tapk 3s ease-in-out infinite; }
+  @keyframes pl-tapk{ 0%,40%,100%{ transform:scale(1); } 50%{ transform:scale(.7); } }
+  .pl-glow{ animation: pl-glowk 3s ease-in-out infinite; }
+  @keyframes pl-glowk{ 0%,40%{ opacity:.12; } 55%,90%{ opacity:1; } 100%{ opacity:.12; } }
+  .pl-glow2{ animation: pl-glow2k 4s linear infinite; }
+  @keyframes pl-glow2k{ 0%,35%{ opacity:.1; } 50%,92%{ opacity:1; } 100%{ opacity:.1; } }
+  .pl-ring{ animation: pl-ringk 2s ease-out infinite; }
+  @keyframes pl-ringk{ 0%{ transform:scale(.4); opacity:.9; } 100%{ transform:scale(1.7); opacity:0; } }
+  .pl-rise{ animation: pl-risek 3s ease-in infinite; }
+  @keyframes pl-risek{ 0%{ transform:translateY(14px); opacity:0; } 25%{ opacity:.85; } 100%{ transform:translateY(-34px); opacity:0; } }
+  .pl-fall{ animation: pl-fallk 2.4s ease-in infinite; }
+  @keyframes pl-fallk{ 0%{ transform:translateY(-4px); opacity:0; } 30%{ opacity:.9; } 100%{ transform:translateY(26px); opacity:0; } }
+  .pl-shackle{ animation: pl-shk 3.2s ease-in-out infinite; }
+  @keyframes pl-shk{ 0%,35%{ transform:translateY(0); } 50%,85%{ transform:translateY(-9px); } 100%{ transform:translateY(0); } }
+  .pl-handle{ animation: pl-hnd 4s ease-in-out infinite; }
+  @keyframes pl-hnd{ 0%,40%{ transform:rotate(0); } 55%,90%{ transform:rotate(90deg); } 100%{ transform:rotate(0); } }
+  .pl-flow{ animation: pl-flowk 4s linear infinite; }
+  @keyframes pl-flowk{ 0%{ transform:translateX(-10px); opacity:0; } 10%{ opacity:1; } 45%{ transform:translateX(40px); opacity:1; } 50%,100%{ transform:translateX(40px); opacity:0; } }
+  .pl-walk{ animation: pl-walkk 4s linear infinite; }
+  @keyframes pl-walkk{ 0%{ transform:translateX(-50px); } 100%{ transform:translateX(55px); } }
+  .pl-shut{ transform-origin: top; animation: pl-shutk 4s ease-in-out infinite; }
+  @keyframes pl-shutk{ 0%,20%{ transform:scaleY(.12); } 55%,80%{ transform:scaleY(1); } 100%{ transform:scaleY(.12); } }
+  .pl-blink{ animation: pl-blinkk 1s steps(2,start) infinite; }
+  @keyframes pl-blinkk{ 50%{ opacity:.15; } }
+  @media (prefers-reduced-motion: reduce){ .pl-svg *{ animation:none !important; } }
+
+  @media (max-width: 700px){
+    .pl-wrap{ padding:18px; }
+    .pl-intro{ flex-direction:column; text-align:center; }
+    .pl-intro .pl-anim-sm{ width:200px; }
+    .pl-rooms, .pl-devs{ grid-template-columns:1fr; }
+    .pl-types{ gap:10px; }
+    .pl-type{ padding:10px; }
+    .pl-dev .thumb{ width:72px; height:72px; }
+  }
+
+  /* ---------- Mobile: two products per row + smaller chat button ---------- */
+  @media (max-width: 640px){
+    .nav-cta{ padding:6px 12px !important; font-size:.76rem !important; white-space:nowrap; line-height:1.2; }
+    .nav-cta svg{ width:13px; height:13px; }
+    .brand{ font-size:.82rem; gap:6px; min-width:0; }
+    .lang-toggle{ padding:6px 10px; font-size:.78rem; }
+    .menu-toggle{ width:34px; height:34px; flex-shrink:0; }
+    .fab{ width:42px; height:42px; bottom:16px; right:16px; box-shadow:0 4px 14px rgba(0,0,0,0.4); }
+    html[dir=rtl] .fab{ right:auto; left:16px; }
+    .fab svg{ width:20px; height:20px; }
+    .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px; }
+    .card{ padding:10px; }
+    .card-photo{ width:calc(100% + 20px); margin:-10px -10px 10px; }
+    .card-icon{ width:40px; height:40px; margin-bottom:10px; }
+    .card-cat{ font-size:.66rem; margin-bottom:3px; }
+    .card h3{ font-size:.86rem; line-height:1.3; }
+    .card p.desc{ font-size:.74rem; margin-top:5px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; flex-grow:0; }
+    .card .details-btn{ font-size:.74rem; padding:7px 6px; }
+    .card .qty-row{ flex-direction:column; align-items:stretch; gap:6px; }
+    .card .qty-stepper{ justify-content:space-between; }
+    .card .add-to-cart-pill{ font-size:.74rem; padding:8px 6px; justify-content:center; }
+    .card .add-to-cart-pill svg{ width:13px; height:13px; }
+    .card-foot{ margin-top:10px; padding-top:10px; gap:6px; }
+    .price{ font-size:.82rem; }
+    .icon-action-btn{ width:30px; height:30px; }
+  }
 </style>
 </head>
 <body>
@@ -774,6 +949,7 @@
     </div>
     <nav class="links" id="navLinks">
       <a href="#products" data-i18n="navProducts">Products</a>
+      <a href="#planner" data-i18n="navPlanner">Plan your home</a>
       <a href="#how" data-i18n="navHow">How it works</a>
       <a href="#contact" data-i18n="navContact">Contact</a>
     </nav>
@@ -802,6 +978,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#20140A" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span data-i18n="heroChatBtn">Chat with us on WhatsApp</span>
         </a>
+        <a class="btn-ghost" href="#planner" data-i18n="heroPlan">Plan your smart home</a>
         <a class="btn-ghost" href="#products" data-i18n="heroSeeAll">See all products</a>
       </div>
       <div class="stat-row">
@@ -858,6 +1035,18 @@
   </div>
 </section>
 
+<section class="section" id="planner">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2 id="plTitle">Plan your smart home</h2>
+        <p id="plDesc">Answer 3 simple questions and get an instant estimate. No technical knowledge needed.</p>
+      </div>
+    </div>
+    <div class="pl-wrap" id="plannerApp"></div>
+  </div>
+</section>
+
 <section class="section" id="products">
   <div class="wrap">
     <div class="section-head">
@@ -897,6 +1086,32 @@
         <p data-i18n="step3Desc">We'll confirm stock, price, and delivery or pickup directly in the chat.</p>
       </div>
     </div>
+
+    <div class="section-head" style="margin-top:46px">
+      <div>
+        <h2 data-i18n="how2Title">Or plan your whole smart home</h2>
+        <p data-i18n="how2Desc">Not sure what you need? Let the planner work it out in four easy steps.</p>
+      </div>
+    </div>
+    <div class="steps steps-4">
+      <div class="step"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></div>
+        <h3 data-i18n="how2s1Title">1. Choose your home</h3>
+        <p data-i18n="how2s1Desc">Apartment or villa. For a villa, tell us how many floors it has.</p>
+      </div>
+      <div class="step"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></div>
+        <h3 data-i18n="how2s2Title">2. Set your rooms</h3>
+        <p data-i18n="how2s2Desc">Pick how many bedrooms, bathrooms, kitchens and gardens on each floor.</p>
+      </div>
+      <div class="step"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1 1 2.5h6c0-1.5.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+        <h3 data-i18n="how2s3Title">3. Pick your devices</h3>
+        <p data-i18n="how2s3Desc">Choose a ready-made package or select devices yourself. Tap "What is this?" to see how each one works.</p>
+      </div>
+      <div class="step"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h3 data-i18n="how2s4Title">4. Get your quote</h3>
+        <p data-i18n="how2s4Desc">See the total cost, download it as a PDF, and send it to us on WhatsApp.</p>
+      </div>
+    </div>
+    <div style="margin-top:26px"><a class="btn-primary" href="#planner" data-i18n="how2Btn">Start planning my home</a></div>
   </div>
 </section>
 
@@ -985,6 +1200,13 @@
   </div>
 </div>
 
+<div class="pl-modal" id="plModal">
+  <div class="pl-modal-card">
+    <button class="pl-x" id="plModalX" aria-label="Close">✕</button>
+    <div id="plModalBody"></div>
+  </div>
+</div>
+
 <script>
 /* ============================================================
    EDIT THESE TWO THINGS TO SET UP YOUR OWN SITE
@@ -1016,6 +1238,15 @@ const PRODUCTS = [
   // "name_ar", "desc_ar", "fullDesc_ar" are optional — Arabic versions shown when the site is switched to Arabic.
   //   If you don't add them for a product, it just falls back to showing the English text instead.
   //   Example: name_ar: "مفتاح ذكي بثلاث قنوات", desc_ar: "وصف المنتج هنا بالعربية",
+  // ---- SHOW A PRODUCT IN THE "PLAN YOUR SMART HOME" SECTION ----
+  // Add this one line inside the product (anywhere between its { }):
+  //     plan: { rooms:{ bedroom:1, living:1 }, packages:["comfort","full"] },
+  //   rooms    = how many of this product go in ONE room of each type.
+  //              Room ids: living, bedroom, kitchen, bathroom, hall, door, gardenF (front garden), gardenB (back garden)   (e.g. { kitchen:1 } = one per kitchen)
+  //   packages = which ready-made packages include it. Package ids are in PLAN_PACKAGES below: basic, comfort, full
+  //              (use [] if it should be selectable but not part of any package)
+  //   Optional: anim:"gas" to reuse one of the animations (switch, lock, gas, valve, pir, shutter, heater, ir)
+  //   The name, description, photo and price are taken from the product itself, so you don't repeat them.
   { name: "smart switch touch 3 gang", cat: "SMART SWITCHES", price: "EGP 750", soldOut: false,desc_ar: "مفتاح ذكي بتصميم زجاجي أنيق يعمل باللمس، وبيجمع بين الشكل العصري وسهولة التحكم في الإضاءة.يمكن التحكم في الإضاءة من خلال الموبايل باستخدام تطبيق Tuya أو Smart Life او من خلال الاوامر الصوتيه عن طريق Alexa، ومعرفة حالة الإضاءة والتحكم فيها من أي مكان، حتى وأنت خارج البيت.", desc: "The Smart Switch combines a modern touch-glass design with smart control for your lighting. It supports Wi-Fi and Bluetooth connectivity and works with the Tuya and Smart Life applications, allowing you to monitor and control your lights remotely from anywhere.",
     fullDesc: "The Smart Switch combines a modern touch-glass design with smart control for your lighting. It supports Wi-Fi and Bluetooth connectivity and works with the Tuya and Smart Life applications, allowing you to monitor and control your lights remotely from anywhere.",
      icon: "bulb", images: ["https://raw.githubusercontent.com/mostafat34/My-Images/cfb022868ec2ca49d60111e8291f490027eb94fb/smart%20switch-03.png","https://raw.githubusercontent.com/mostafat34/My-Images/cfb022868ec2ca49d60111e8291f490027eb94fb/smart%20switch-04.png","https://raw.githubusercontent.com/mostafat34/My-Images/cfb022868ec2ca49d60111e8291f490027eb94fb/smart%20switch-02.png","https://raw.githubusercontent.com/mostafat34/My-Images/cfb022868ec2ca49d60111e8291f490027eb94fb/smart%20switch-06.png","https://raw.githubusercontent.com/mostafat34/My-Images/cfb022868ec2ca49d60111e8291f490027eb94fb/smart%20switch-01.png"] },
@@ -1041,6 +1272,116 @@ const CATEGORY_LABELS_AR = {
   "safety": "السلامة",
 };
 
+// ============================================================
+// 4. SMART HOME PLANNER SETTINGS  (the "Plan your home" section)
+// ============================================================
+// ROOMS the customer counts. "def" = typical number suggested:
+//   apartment = for an apartment, ground = for a villa's ground floor, upper = for each upper floor of a villa.
+// "max" = the highest number allowed on one floor.
+const PLAN_ROOMS = [
+  { id:"living",   name:{en:"Living / reception rooms", ar:"ريسبشن / غرف معيشة"}, def:{apartment:1, ground:1, upper:1}, max:6 },
+  { id:"bedroom",  name:{en:"Bedrooms",                 ar:"غرف النوم"},          def:{apartment:2, ground:1, upper:2}, max:12 },
+  { id:"kitchen",  name:{en:"Kitchens",                 ar:"المطابخ"},            def:{apartment:1, ground:1, upper:0}, max:4 },
+  { id:"bathroom", name:{en:"Bathrooms",                ar:"الحمامات"},           def:{apartment:2, ground:1, upper:2}, max:12 },
+  { id:"hall",     name:{en:"Halls / corridors",        ar:"طرقات / ممرات"},      def:{apartment:1, ground:1, upper:1}, max:6 },
+  { id:"door",     name:{en:"Entrance doors",           ar:"أبواب المدخل"},       def:{apartment:1, ground:1, upper:0}, max:4 },
+  { id:"gardenF",  name:{en:"Front garden",             ar:"الحديقة الأمامية"},   def:{apartment:0, ground:1, upper:0}, max:3 },
+  { id:"gardenB",  name:{en:"Back garden",              ar:"الحديقة الخلفية"},    def:{apartment:0, ground:1, upper:0}, max:3 },
+];
+
+// LIGHT SWITCHES come in two types. The customer picks the type and the number of lines (2 or 3);
+// the price and photo come from these products in PRODUCTS (the names must match exactly).
+//  - mini  = keeps the customer's existing classic switch, a small smart module is installed behind it
+//  - touch = replaces the classic switch with a glass touch switch
+const PLAN_LIGHT = {
+  products:{ mini:{ 2:"Mini smart switch 2 gang", 3:"Mini Smart Switch 3 gang" },
+             touch:{ 2:"smart switch touch 2 gang", 3:"smart switch touch 3 gang" } },
+  fallbackPrice:{ mini:{ 2:550, 3:700 }, touch:{ 2:650, 3:750 } },   // only used if a product above is not found
+  optName:{ mini:{en:"Mini smart switch", ar:"ميني سويتش ذكي"}, touch:{en:"Touch smart switch", ar:"مفتاح تاتش ذكي"} },
+  optDesc:{
+    mini:{en:"Keep your current switch. A small module is installed behind it. Cheaper, and the look doesn't change.", ar:"بتسيب مفتاحك الحالي. موديول صغير بيتركّب وراه. أرخص ومن غير تغيير في الشكل."},
+    touch:{en:"Replace your old switch with a modern glass touch panel.", ar:"بتبدّل مفتاحك القديم بمفتاح تاتش زجاجي عصري."} },
+  desc:{
+    mini:{en:"Turns your normal wall switch into a smart one, without changing how it looks. Control the lights from your phone or by voice.", ar:"بيحوّل مفتاح الحيطة العادي لمفتاح ذكي من غير ما شكله يتغير. تتحكم في النور من الموبايل أو بالصوت."},
+    touch:{en:"A modern glass touch switch that replaces your old one. Control the lights by touch, from your phone, or by voice.", ar:"مفتاح تاتش زجاجي عصري بيحل محل القديم. تتحكم في النور باللمس أو من الموبايل أو بالصوت."} },
+  steps:{
+    mini:{en:["A small smart module is fitted behind your existing wall switch.","It connects to your home Wi-Fi.","Now the same old switch still works, and you can also control the light from your phone."],
+          ar:["بيتركّب موديول ذكي صغير وراء مفتاح الحيطة الحالي.","بيتوصل بالواي فاي بتاع البيت.","المفتاح القديم يفضل شغال زي ما هو، وكمان تتحكم في النور من الموبايل."]},
+    touch:{en:["Your old switch is removed and the touch switch is installed in its place.","It connects to your home Wi-Fi.","You control each light by touch on the glass, or from your phone."],
+           ar:["بيتشال المفتاح القديم ويتركّب مكانه مفتاح التاتش.","بيتوصل بالواي فاي بتاع البيت.","بتتحكم في كل نور باللمس على الزجاج أو من الموبايل."]} }
+};
+
+// DEVICES the customer can choose.
+//  - "product": the exact name of a product in PRODUCTS above. Its price and first photo are
+//    used automatically, so prices stay in one place. If there is no matching product,
+//    "price" (a number, in EGP) is used instead.
+//  - "rooms": how many units of this device go in ONE room of each type.
+//    Example: { kitchen:1 } = one per kitchen. { living:2, bedroom:1 } = 2 per living room, 1 per bedroom.
+const PLAN_DEVICES = [
+  { id:"switch",  packages:["basic","comfort","full"], light:true, price:650,  icon:"switch",  anim:"switch",
+    rooms:{ living:2, bedroom:1, kitchen:1, bathroom:1, hall:1, gardenF:1, gardenB:1 },
+    name:{en:"Smart light switches", ar:"مفاتيح إنارة ذكية"},
+    desc:{en:"Switch lights on and off from your phone, by touch, or by voice. Set timers too.", ar:"شغّل وأطفي الإنارة من الموبايل أو باللمس أو بالصوت، وحدد مواعيد تلقائية."},
+    steps:{en:["You tap the light button in the app on your phone.","The signal travels over your home Wi-Fi to the smart switch.","The switch turns the light on or off — even if you're not home."],
+           ar:["بتضغط على زر الإنارة في التطبيق على الموبايل.","الإشارة بتروح للمفتاح الذكي عن طريق الواي فاي في البيت.","المفتاح بيشغّل النور أو يطفيه، حتى لو إنت بره البيت."]} },
+  { id:"shutter", packages:["full"], product:"smart Shutter switch", price:1000, icon:"shutter", anim:"shutter",
+    rooms:{ living:1, bedroom:1 },
+    name:{en:"Smart shutter / curtain switch", ar:"مفتاح شيش وستائر ذكي"},
+    desc:{en:"Open and close electric shutters or curtains from your phone, or on a schedule.", ar:"افتح واقفل الشيش والستائر الكهربائية من الموبايل أو بمواعيد تلقائية."},
+    steps:{en:["You press open or close in the app, or set a time.","The smart switch sends power to the shutter motor.","The shutter moves up or down by itself."],
+           ar:["بتضغط فتح أو قفل في التطبيق، أو بتحدد ميعاد.","المفتاح الذكي بيشغّل موتور الشيش.","الشيش بيطلع أو ينزل لوحده."]} },
+  { id:"heater", packages:["full"],  product:"Smart Elec. water heater", price:1100, icon:"heater", anim:"heater",
+    rooms:{ bathroom:1 },
+    name:{en:"Smart water heater switch", ar:"مفتاح سخان ذكي"},
+    desc:{en:"Turn the electric heater on before you get home, and never leave it running by mistake.", ar:"شغّل السخان قبل ما توصل البيت، ومتسيبوش شغال بالغلط."},
+    steps:{en:["You switch the heater on from your phone on your way home.","The smart switch powers the water heater.","Hot water is ready when you arrive — and you can switch it off remotely."],
+           ar:["بتشغّل السخان من الموبايل وإنت في الطريق.","المفتاح الذكي بيوصّل الكهرباء للسخان.","المية السخنة بتبقى جاهزة لما توصل، وتقدر تطفيه من بعيد."]} },
+  { id:"ir", packages:["basic","comfort","full"],      product:"IR Remote", price:750, icon:"ir", anim:"ir",
+    rooms:{ living:1, bedroom:1 },
+    name:{en:"Smart IR remote (AC / TV)", ar:"ريموت ذكي (تكييف / تلفزيون)"},
+    desc:{en:"Your phone becomes the remote for the AC, TV and fans.", ar:"الموبايل بيبقى هو الريموت للتكييف والتلفزيون والمراوح."},
+    steps:{en:["You choose a command in the app, like \"AC on at 24°\".","The IR remote sends it as an invisible light signal.","Your AC or TV reacts as if you pressed its normal remote."],
+           ar:["بتختار أمر في التطبيق، زي \"شغّل التكييف على 24\".","الريموت الذكي بيبعته كإشارة ضوء مش مرئية.","التكييف أو التلفزيون بيستجيب كأنك ضغطت على الريموت العادي."]} },
+  { id:"gas", packages:["comfort","full"],     product:"GAS Leakage sensor", price:1250, icon:"gas", anim:"gas",
+    rooms:{ kitchen:1 },
+    name:{en:"Gas leak sensor", ar:"حساس تسريب الغاز"},
+    desc:{en:"Detects gas in the air, sounds a loud alarm and sends an alert to your phone.", ar:"بيكشف الغاز في الهواء، بيطلّع إنذار عالي، وبيبعتلك تنبيه على الموبايل."},
+    steps:{en:["Gas slowly leaks into the kitchen air.","The sensor detects it and sounds a loud alarm right away.","You get a notification on your phone, even when you're away."],
+           ar:["الغاز بيسرّب في هوا المطبخ.","الحساس بيكتشفه ويطلّع إنذار عالي فوراً.","بيوصلك إشعار على الموبايل حتى لو إنت بره."]} },
+  { id:"valve", packages:["comfort","full"],   product:"Smart Valve", price:1650, icon:"valve", anim:"valve",
+    rooms:{ kitchen:1 },
+    name:{en:"Smart gas valve", ar:"محبس غاز ذكي"},
+    desc:{en:"Shuts the gas off automatically when the sensor detects a leak, or from your phone.", ar:"بيقفل الغاز لوحده لما الحساس يكتشف تسريب، أو من الموبايل."},
+    steps:{en:["The gas sensor detects a leak.","It sends a signal to the smart valve.","The valve closes by itself and stops the gas. You can also close it from your phone."],
+           ar:["حساس الغاز بيكتشف تسريب.","بيبعت إشارة للمحبس الذكي.","المحبس بيقفل لوحده ويوقف الغاز، وتقدر كمان تقفله من الموبايل."]} },
+  /* MOTION (PIR) SENSOR — hidden for now because the product has no data yet.
+     To bring it back: add the product to PRODUCTS, then move this block out of the comment and set product:"<its name>" instead of price.
+  { id:"pir", packages:["comfort","full"],     price:600, icon:"pir", anim:"pir",
+    rooms:{ hall:1, bathroom:1, gardenF:1, gardenB:1 },
+    name:{en:"Motion (PIR) sensor", ar:"حساس حركة (PIR)"},
+    desc:{en:"Notices when someone walks by and turns the light on automatically — great for halls and bathrooms.", ar:"بيحس لما حد بيعدّي وبيشغّل النور لوحده — ممتاز للممرات والحمامات."},
+    steps:{en:["Someone walks into the area.","The sensor feels the body heat and movement.","It tells the light to turn on — and off again when no one is there."],
+           ar:["حد بيدخل المكان.","الحساس بيحس بحرارة الجسم والحركة.","بيشغّل النور، وبيطفيه لما الكل يمشي."]} },
+  */
+  { id:"lock", packages:["comfort","full"],    product:"Smart Lock", price:7500, icon:"lock", anim:"lock",
+    rooms:{ door:1 },
+    name:{en:"Smart door lock", ar:"قفل ذكي للباب"},
+    desc:{en:"Open your door with fingerprint, code, card or phone, and see who is at the door.", ar:"افتح الباب بالبصمة أو الكود أو الكارت أو الموبايل، وشوف مين على الباب."},
+    steps:{en:["Someone arrives, or you decide to open the door from your phone.","The lock checks the fingerprint, code, card or your phone command.","The door unlocks. You can also give guests a temporary code."],
+           ar:["حد بيوصل عند الباب، أو إنت بتفتح من الموبايل.","القفل بيتأكد من البصمة أو الكود أو الكارت أو أمر الموبايل.","الباب بيتفتح، وتقدر تدّي الضيوف كود مؤقت."]} },
+];
+
+// READY-MADE PACKAGES shown at the top of the devices step.
+// To ADD a package: add one line here with a new id, then put that id in the "packages" list of any device or product.
+// "discountPct" = % off when the customer's choice matches the package exactly (0 = no discount).
+// A package that no device belongs to is hidden automatically.
+const PLAN_PACKAGES = [
+  { id:"basic",   name:{en:"Basic",            ar:"أساسي"},       desc:{en:"Smart lights",                          ar:"إنارة ذكية"},                discountPct:0 },
+  { id:"comfort", name:{en:"Comfort & safety", ar:"راحة وأمان"},  desc:{en:"Lights, door lock, gas safety", ar:"إنارة وقفل وأمان غاز"}, discountPct:0 },
+  { id:"full",    name:{en:"Full smart home",  ar:"بيت ذكي كامل"}, desc:{en:"Everything",                            ar:"كل حاجة"},                   discountPct:0 },
+];
+
+
 /* ============================================================
    Rendering logic — no need to edit below this line
    ============================================================ */
@@ -1048,6 +1389,7 @@ const CATEGORY_LABELS_AR = {
 const LANG = {
   en: {
     toggleLabel: "العربية",
+    navPlanner: "Plan your home", heroPlan: "Plan your smart home",
     navProducts: "Products", navHow: "How it works", navContact: "Contact", navMessageUs: "Message us",
     heroEyebrow: "Devices for a calmer, more responsive home",
     heroTitle: "Smart home devices, customize your own home",
@@ -1062,6 +1404,12 @@ const LANG = {
     howTitle: "How ordering works", howDesc: "No checkout, no account creation. Just three steps.",
     step1Title: "1. Browse the lineup", step1Desc: "Look through devices by category and note down what fits your space.",
     step2Title: "2. Message us", step2Desc: "Tap \"Ask on WhatsApp\" on any product — your message opens pre-filled with the item name.",
+    how2Title: "Or plan your whole smart home", how2Desc: "Not sure what you need? Let the planner work it out in four easy steps.",
+    how2s1Title: "1. Choose your home", how2s1Desc: "Apartment or villa. For a villa, tell us how many floors it has.",
+    how2s2Title: "2. Set your rooms", how2s2Desc: "Pick how many bedrooms, bathrooms, kitchens and gardens on each floor.",
+    how2s3Title: "3. Pick your devices", how2s3Desc: "Choose a ready-made package or select devices yourself. Tap \"What is this?\" to see how each one works.",
+    how2s4Title: "4. Get your quote", how2s4Desc: "See the total cost, download it as a PDF, and send it to us on WhatsApp.",
+    how2Btn: "Start planning my home",
     step3Title: "3. Confirm details", step3Desc: "We'll confirm stock, price, and delivery or pickup directly in the chat.",
     ctaTitle: "Have a question before you message us?",
     ctaDesc: "We're happy to help you figure out what fits your home, even if you're not ready to order yet.",
@@ -1082,6 +1430,7 @@ const LANG = {
   },
   ar: {
     toggleLabel: "English",
+    navPlanner: "خطّط بيتك", heroPlan: "خطّط بيتك الذكي",
     navProducts: "المنتجات", navHow: "طريقة الطلب", navContact: "تواصل معنا", navMessageUs: "راسلنا",
     heroEyebrow: "أجهزة لمنزل أكثر هدوءًا وتفاعلًا",
     heroTitle: "أجهزة منزلية ذكية، صمم منزلك كما تحب",
@@ -1096,6 +1445,12 @@ const LANG = {
     howTitle: "طريقة الطلب", howDesc: "بدون نظام دفع، وبدون إنشاء حساب. فقط ثلاث خطوات.",
     step1Title: "١. تصفح المنتجات", step1Desc: "تصفح الأجهزة حسب التصنيف ودوّن ما يناسب مساحتك.",
     step2Title: "٢. راسلنا", step2Desc: "اضغط \"اسأل على واتساب\" على أي منتج — وستفتح رسالة جاهزة تتضمن اسم المنتج.",
+    how2Title: "أو خطّط بيتك الذكي كله", how2Desc: "مش عارف محتاج إيه؟ خلّي المخطط يحسبها لك في أربع خطوات بسيطة.",
+    how2s1Title: "١. اختار بيتك", how2s1Desc: "شقة أو فيلا. لو فيلا، قولنا عدد الأدوار.",
+    how2s2Title: "٢. حدد الغرف", how2s2Desc: "اختار عدد غرف النوم والحمامات والمطابخ والحدائق في كل دور.",
+    how2s3Title: "٣. اختار الأجهزة", how2s3Desc: "اختار باكدج جاهز أو حدد الأجهزة بنفسك. اضغط \"إيه ده؟\" عشان تشوف كل جهاز بيشتغل إزاي.",
+    how2s4Title: "٤. استلم عرض السعر", how2s4Desc: "شوف التكلفة الإجمالية، نزّلها PDF، وابعتها لنا على واتساب.",
+    how2Btn: "ابدأ تخطيط بيتي",
     step3Title: "٣. تأكيد التفاصيل", step3Desc: "سنؤكد لك توافر المنتجات والسعر وطريقة التوصيل أو الاستلام مباشرة عبر المحادثة.",
     ctaTitle: "هل لديك سؤال قبل أن تراسلنا؟",
     ctaDesc: "يسعدنا مساعدتك في اختيار ما يناسب منزلك، حتى لو لم تكن مستعدًا للطلب بعد.",
@@ -1565,6 +1920,573 @@ document.getElementById("cartCheckoutWa").addEventListener("click", ()=>{
 
 renderCart();
 
+// ---------- Smart home planner ----------
+// 1) Products that have a "plan" field become planner devices automatically.
+PRODUCTS.forEach((p, i) => {
+  if(!p.plan) return;
+  if(PLAN_DEVICES.some(d => d.product === p.name)) return;           // already a built-in device
+  PLAN_DEVICES.push({
+    id:"p" + i, product:p.name, price:0, auto:true,
+    icon:p.plan.icon || "switch", anim:p.plan.anim || "",
+    rooms:p.plan.rooms || {}, packages:p.plan.packages || [],
+    name:{ en:p.name, ar:p.name_ar || p.name },
+    desc:{ en:p.desc || "", ar:p.desc_ar || p.desc || "" },
+    steps:p.plan.steps || null
+  });
+});
+// 2) Each package contains the devices that list it in their "packages".
+PLAN_PACKAGES.forEach(pk => { pk.devices = PLAN_DEVICES.filter(d => (d.packages || []).includes(pk.id)).map(d => d.id); });
+for(let i = PLAN_PACKAGES.length - 1; i >= 0; i--){ if(!PLAN_PACKAGES[i].devices.length) PLAN_PACKAGES.splice(i, 1); }
+
+const PL = {
+  en: {
+    title:"Plan your smart home", desc:"Answer 3 simple questions and get an instant estimate. No technical knowledge needed.",
+    s1:"Home type", s2:"Rooms", s3:"Smart devices", s4:"Your quote",
+    introT:"New to smart homes?", introP:"A smart home simply means normal things — lights, door lock, gas safety — connected to your Wi-Fi, so you can control them from your phone, from anywhere.",
+    q1:"What type of home do you have?", q1h:"Pick one. We'll suggest a typical number of rooms.",
+    apt:"Apartment", aptD:"A single floor inside a building", villa:"Villa", villaD:"A separate house, usually with several floors",
+    q2:"How many rooms do you have?", q2h:"We filled in a typical number. Change it to match your home.",
+    q3:"What would you like to make smart?", q3h:"Start with a ready-made package, or choose device by device. Tap \"What is this?\" on anything you're unsure about.",
+    custom:"Choose myself", whatIs:"What is this?", add:"Add", included:"Included ✓", each:"each", youNeed:"You need {n}", noRoom:"Not needed — no matching room", where:"In",
+    estimate:"Estimated total", back:"Back", next:"Next",
+    needType:"Choose a home type to continue.", needRoom:"Add at least one room to continue.", needDev:"Choose at least one device to continue.",
+    q4:"Your smart home quote", home:"Home", roomsL:"Rooms", colItem:"Item", colQty:"Qty", colUnit:"Unit price", colTotal:"Total",
+    subtotal:"Subtotal", discount:"Package discount", total:"Estimated total",
+    yourName:"Your name", namePh:"e.g. Ahmed Mostafa", nameReq:"Please enter your name first.",
+    sendWa:"Send my request on WhatsApp", dlPdf:"Download PDF", restart:"Start over",
+    disc:"This is an estimate based on your choices. The final price is confirmed by our team after reviewing your home.",
+    attach:"A PDF copy will download too. WhatsApp can't attach files automatically, so please attach it in the chat.",
+    pdfFail:"Couldn't create the PDF (please check your internet connection and try again).",
+    how:"How does it work?",
+    waIntro:"Hi! I planned my smart home on your website:", customer:"Name", pdfNote:"I'm attaching the PDF quote.",
+    pdfTitle:"Smart Home Quotation", pdfFor:"Prepared for", pdfDate:"Date", pdfFoot:"Estimated price — the final price is confirmed after reviewing the home.",
+    lightType:"Switch type", lightLines:"How many lines (buttons) on one switch?", linesWord:"lines", lightCount:"Number of switches", viewProd:"View product",
+    lightHint:"Count the buttons on one of your current switches. Each button controls one light.",
+    qFloors:"How many floors does your villa have?", qFloorsH:"Count the ground floor too. Next you'll choose the rooms on each floor.",
+    floorsL:"Floors", floorGround:"Ground floor", floorN:"Floor {n}",
+    q2v:"What rooms are on each floor?", q2vh:"Pick a floor, then set how many of each room it has. We add up all the floors for you.", totalRooms:"Total for the whole villa",
+    alexaT:"Tip:", alexaD:"You can add Alexa to control your smart devices with voice commands.",
+    genSteps:["You choose or schedule the action in the app on your phone.","The command travels over your home Wi-Fi to the device.","The device does the job, and you can check or change it from anywhere."],
+    comma:", "
+  },
+  ar: {
+    title:"خطّط بيتك الذكي", desc:"جاوب على 3 أسئلة بسيطة وهتعرف التكلفة التقديرية فوراً. مش محتاج أي خبرة تقنية.",
+    s1:"نوع السكن", s2:"الغرف", s3:"الأجهزة الذكية", s4:"عرض السعر",
+    introT:"أول مرة تسمع عن البيت الذكي؟", introP:"البيت الذكي ببساطة معناه إن الحاجات العادية — زي الإنارة وقفل الباب وأمان الغاز — تتوصل بشبكة الواي فاي بتاعتك، فتتحكم فيها من الموبايل ومن أي مكان.",
+    q1:"نوع سكنك إيه؟", q1h:"اختار واحد، وهنقترح عليك عدد غرف تقريبي.",
+    apt:"شقة", aptD:"دور واحد جوه عمارة", villa:"فيلا", villaD:"بيت مستقل وغالباً من عدة أدوار",
+    q2:"عندك كام غرفة؟", q2h:"حطينا عدد تقريبي، عدّله ليناسب بيتك.",
+    q3:"إيه اللي عايزه يبقى ذكي؟", q3h:"ابدأ بباكدج جاهز أو اختار جهاز جهاز. لو مش فاهم حاجة اضغط «إيه ده؟».",
+    custom:"اختار بنفسي", whatIs:"إيه ده؟", add:"إضافة", included:"مضاف ✓", each:"للقطعة", youNeed:"محتاج {n}", noRoom:"مش مطلوب — مفيش غرفة مناسبة", where:"في",
+    estimate:"التكلفة التقديرية", back:"رجوع", next:"التالي",
+    needType:"اختار نوع السكن عشان تكمّل.", needRoom:"أضف غرفة واحدة على الأقل عشان تكمّل.", needDev:"اختار جهاز واحد على الأقل عشان تكمّل.",
+    q4:"عرض سعر بيتك الذكي", home:"السكن", roomsL:"الغرف", colItem:"البند", colQty:"العدد", colUnit:"سعر القطعة", colTotal:"الإجمالي",
+    subtotal:"المجموع", discount:"خصم الباكدج", total:"التكلفة التقديرية",
+    yourName:"اسمك", namePh:"مثال: أحمد مصطفى", nameReq:"من فضلك اكتب اسمك الأول.",
+    sendWa:"ابعت طلبي على واتساب", dlPdf:"تحميل PDF", restart:"ابدأ من الأول",
+    disc:"دي تكلفة تقديرية حسب اختياراتك. السعر النهائي بيتأكد من فريقنا بعد مراجعة بيتك.",
+    attach:"هينزل كمان ملف PDF. واتساب مش بيسمح بإرفاق الملفات تلقائياً، فمن فضلك ارفقه بنفسك في المحادثة.",
+    pdfFail:"مقدرناش نعمل ملف PDF (اتأكد من اتصال الإنترنت وجرب تاني).",
+    how:"إزاي بيشتغل؟",
+    waIntro:"مرحباً! خططت بيتي الذكي على موقعكم:", customer:"الاسم", pdfNote:"هرفق عرض السعر بصيغة PDF.",
+    pdfTitle:"عرض سعر بيت ذكي", pdfFor:"أُعدّ للعميل", pdfDate:"التاريخ", pdfFoot:"سعر تقديري — السعر النهائي يتأكد بعد مراجعة البيت.",
+    lightType:"نوع المفتاح", lightLines:"كام خط (زرار) في المفتاح الواحد؟", linesWord:"خط", lightCount:"عدد المفاتيح", viewProd:"شوف المنتج",
+    lightHint:"عدّ الأزرار في واحد من مفاتيحك الحالية. كل زرار بيتحكم في نور واحد.",
+    qFloors:"الفيلا عندك كام دور؟", qFloorsH:"احسب الدور الأرضي كمان. بعدها هتختار الغرف في كل دور.",
+    floorsL:"عدد الأدوار", floorGround:"الدور الأرضي", floorN:"الدور {n}",
+    q2v:"إيه الغرف الموجودة في كل دور؟", q2vh:"اختار الدور، وحدد عدد كل غرفة فيه. وإحنا بنجمع كل الأدوار لوحدنا.", totalRooms:"إجمالي الفيلا كلها",
+    alexaT:"ملاحظة:", alexaD:"ممكن تضيف أليكسا عشان تتحكم في أجهزتك الذكية بالأوامر الصوتية.",
+    genSteps:["بتختار أو بتحدد ميعاد الأمر في التطبيق على الموبايل.","الأمر بيوصل للجهاز عن طريق الواي فاي في البيت.","الجهاز بينفّذ المطلوب، وتقدر تتابعه أو تغيّره من أي مكان."],
+    comma:"، "
+  }
+};
+function pt(k, v){
+  let s = (PL[currentLang] && PL[currentLang][k]) || PL.en[k] || k;
+  if(v){ for(const x in v){ s = s.replace("{" + x + "}", v[x]); } }
+  return s;
+}
+function plL(o){ return (o && (o[currentLang] || o.en)) || ""; }
+function plEsc(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+
+// ----- icons -----
+const PL_ICONS = {
+  switch:  '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><rect x="10" y="7" width="4" height="10" rx="2"/></svg>',
+  shutter: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M4 12h16M4 16h16"/></svg>',
+  heater:  '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="5"/><path d="M10 9c-1 1-1 2 0 3s1 2 0 3M14 9c-1 1-1 2 0 3s1 2 0 3"/></svg>',
+  ir:      '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="8" rx="2"/><path d="M6 18c2 2 10 2 12 0M9 20.5c1 .7 5 .7 6 0"/></svg>',
+  gas:     '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5M12 15.5v.5"/></svg>',
+  valve:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="5"/><path d="M12 9V4M8 4h8M3 14h4M17 14h4"/></svg>',
+  pir:     '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  lock:    '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+};
+const PL_ROOM_ICONS = {
+  living:   '<svg viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM5 18v2M19 18v2"/></svg>',
+  bedroom:  '<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11h.01"/></svg>',
+  kitchen:  '<svg viewBox="0 0 24 24"><path d="M4 9h16v10H4zM8 5v2M12 5v2M16 5v2M9 14h6"/></svg>',
+  bathroom: '<svg viewBox="0 0 24 24"><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/></svg>',
+  hall:     '<svg viewBox="0 0 24 24"><path d="M5 21V4h9l5 2v15M5 21h14M12 12h.01"/></svg>',
+  gardenF:  '<svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13c0-4 3-6 6-6 0 4-2 6-6 6zM12 15c0-3-2-5-5-5 0 3 2 5 5 5zM4 21h16"/></svg>',
+  gardenB:  '<svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13c0-4 3-6 6-6 0 4-2 6-6 6zM12 15c0-3-2-5-5-5 0 3 2 5 5 5zM4 21h16"/></svg>',
+  door:     '<svg viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14 12h.01"/></svg>'
+};
+
+// ----- animated scenes (pure SVG + CSS) -----
+const plSvg = (inner) => `<svg class="pl-svg" viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const plPhone = (x, y) => `<rect x="${x}" y="${y}" width="42" height="78" rx="8" fill="#1E232B" stroke="#5FD3C4" stroke-width="2"/><rect x="${x+6}" y="${y+10}" width="30" height="50" rx="3" fill="#262C35"/><circle class="pl-btnp" cx="${x+21}" cy="${y+35}" r="9" fill="#FFB454"/><circle cx="${x+21}" cy="${y+68}" r="2.5" fill="#3B4451"/>`;
+const plWave = (x1, x2, y) => `<path class="pl-dash" d="M${x1} ${y} Q${(x1+x2)/2} ${y-24} ${x2} ${y}" fill="none" stroke="#5FD3C4" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>`;
+const plBulb = (cx, cy, cls) => `<circle class="${cls}" cx="${cx}" cy="${cy-4}" r="30" fill="#FFB454" fill-opacity=".25"/><path class="${cls}" d="M${cx-9} ${cy-8}a9 9 0 1 1 18 0c0 5-3 6-4 9h-10c-1-3-4-4-4-9z" fill="#FFB454"/><rect x="${cx-5}" y="${cy+2}" width="10" height="4" rx="1" fill="#9AA1AC"/><rect x="${cx-3}" y="${cy+7}" width="6" height="3" rx="1" fill="#9AA1AC"/>`;
+
+const PL_SCENES = {
+  mini: () => plSvg(`${plPhone(10,36)}${plWave(58,128,60)}<rect x="132" y="40" width="44" height="80" rx="6" fill="#E8E4DA" stroke="#9AA1AC" stroke-width="2"/><rect x="138" y="52" width="14" height="56" rx="3" fill="#cfcabd"/><rect x="156" y="52" width="14" height="56" rx="3" fill="#cfcabd"/><rect class="pl-dash" x="126" y="34" width="56" height="92" rx="9" fill="none" stroke="#5FD3C4" stroke-width="2.5" stroke-dasharray="5 6"/><circle class="pl-blink" cx="154" cy="132" r="3" fill="#5FD3C4"/><path d="M176 80H206V72" fill="none" stroke="#3B4451" stroke-width="3"/>${plBulb(206,62,"pl-glow")}`),
+  switch: () => plSvg(`${plPhone(18,36)}${plWave(66,150,70)}<line x1="190" y1="14" x2="190" y2="57" stroke="#3B4451" stroke-width="3"/>${plBulb(190,74,"pl-glow")}`),
+  lock: () => plSvg(`${plPhone(18,36)}${plWave(66,150,70)}<rect x="158" y="26" width="64" height="100" rx="6" fill="#262C35" stroke="#3B4451" stroke-width="2"/><g class="pl-shackle"><path d="M182 72v-11a10 10 0 0 1 20 0v11" fill="none" stroke="#9AA1AC" stroke-width="5" stroke-linecap="round"/></g><rect x="174" y="72" width="36" height="30" rx="6" fill="#FFB454"/><circle cx="192" cy="85" r="4" fill="#20140A"/><rect x="190.5" y="87" width="3" height="9" rx="1.5" fill="#20140A"/>`),
+  gas: () => {
+    let puffs = "";
+    [30, 52, 74, 96].forEach((x, i) => { puffs += `<circle class="pl-rise" style="animation-delay:${i*0.6}s" cx="${x}" cy="112" r="6" fill="#9AA1AC" fill-opacity=".6"/>`; });
+    return plSvg(`<rect x="20" y="124" width="90" height="8" rx="3" fill="#3B4451"/>${puffs}<circle class="pl-ring" cx="65" cy="72" r="34" fill="none" stroke="#e07a6b" stroke-width="3"/><circle class="pl-ring" style="animation-delay:1s" cx="65" cy="72" r="34" fill="none" stroke="#e07a6b" stroke-width="3"/><rect x="40" y="52" width="50" height="40" rx="8" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/><rect x="48" y="60" width="34" height="14" rx="3" fill="#14171C"/><rect x="53" y="65" width="12" height="3" rx="1.5" fill="#FFB454"/>${plWave(94,164,64)}${plPhone(168,34)}<circle class="pl-blink" cx="206" cy="40" r="6" fill="#e07a6b"/>`);
+  },
+  valve: () => {
+    let dots = "";
+    [0, 1, 2].forEach(i => { dots += `<circle class="pl-flow" style="animation-delay:${i*0.35}s" cx="${100+i*18}" cy="108" r="4" fill="#5FD3C4"/>`; });
+    return plSvg(`<rect x="20" y="40" width="40" height="34" rx="7" fill="#262C35" stroke="#e07a6b" stroke-width="2"/><circle class="pl-blink" cx="40" cy="57" r="6" fill="#e07a6b"/>${plWave(64,150,50)}<rect x="90" y="100" width="140" height="16" rx="4" fill="#3B4451"/>${dots}<circle cx="170" cy="108" r="15" fill="#262C35" stroke="#FFB454" stroke-width="3"/><rect class="pl-handle" x="152" y="104" width="36" height="8" rx="4" fill="#FFB454"/>`);
+  },
+  pir: () => plSvg(`<path d="M120 34L62 118H178Z" fill="#5FD3C4" fill-opacity=".09"/><rect x="108" y="18" width="24" height="16" rx="5" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/><circle class="pl-blink" cx="120" cy="26" r="3" fill="#5FD3C4"/><circle class="pl-ring" cx="120" cy="34" r="22" fill="none" stroke="#5FD3C4" stroke-width="2"/><line x1="20" y1="120" x2="220" y2="120" stroke="#3B4451" stroke-width="3"/><g class="pl-walk"><circle cx="120" cy="82" r="7" fill="#F2F0EA"/><path d="M120 90v16M120 96l-9 8M120 96l9 8M120 106l-7 14M120 106l7 14" stroke="#F2F0EA" stroke-width="3" stroke-linecap="round" fill="none"/></g><line x1="206" y1="14" x2="206" y2="53" stroke="#3B4451" stroke-width="3"/>${plBulb(206,70,"pl-glow2")}`),
+  shutter: () => plSvg(`<defs><pattern id="plslat" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#4a5361"/><rect y="6" width="8" height="2" fill="#2E3540"/></pattern></defs>${plPhone(14,36)}${plWave(62,118,66)}<rect x="124" y="22" width="100" height="106" rx="4" fill="#2b4a63"/><circle cx="196" cy="50" r="9" fill="#FFB454"/><rect class="pl-shut" x="124" y="22" width="100" height="106" rx="4" fill="url(#plslat)"/><rect x="120" y="18" width="108" height="114" rx="6" fill="none" stroke="#9AA1AC" stroke-width="4"/>`),
+  heater: () => {
+    let waves = "";
+    [148, 164, 180].forEach((x, i) => { waves += `<path class="pl-rise" style="animation-delay:${i*0.7}s" d="M${x} 112q-6 -9 0 -18t0 -18" fill="none" stroke="#FFB454" stroke-width="3" stroke-linecap="round"/>`; });
+    return plSvg(`${plPhone(14,36)}${plWave(62,118,66)}<rect x="132" y="24" width="64" height="100" rx="16" fill="#262C35" stroke="#FFB454" stroke-width="3"/><rect x="146" y="36" width="36" height="12" rx="3" fill="#14171C"/><circle class="pl-blink" cx="164" cy="42" r="3" fill="#e07a6b"/>${waves}`);
+  },
+  ir: () => {
+    let drops = "";
+    [142, 166, 190, 212].forEach((x, i) => { drops += `<circle class="pl-fall" style="animation-delay:${i*0.5}s" cx="${x}" cy="74" r="3" fill="#5FD3C4"/>`; });
+    return plSvg(`${plPhone(14,36)}${plWave(62,118,56)}<rect x="124" y="30" width="100" height="36" rx="8" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/><rect x="134" y="52" width="80" height="5" rx="2" fill="#14171C"/><circle class="pl-blink" cx="210" cy="40" r="3" fill="#FFB454"/>${drops}`);
+  },
+  intro: () => plSvg(`${plPhone(14,36)}${plWave(62,124,70)}<circle class="pl-ring" cx="172" cy="50" r="30" fill="none" stroke="#5FD3C4" stroke-width="2"/><path d="M122 70L172 28L222 70Z" fill="#262C35" stroke="#FFB454" stroke-width="3" stroke-linejoin="round"/><rect x="132" y="70" width="80" height="56" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/><rect class="pl-glow" x="142" y="82" width="20" height="16" rx="2" fill="#FFB454"/><rect class="pl-glow" style="animation-delay:.9s" x="182" y="82" width="20" height="16" rx="2" fill="#FFB454"/><rect x="164" y="98" width="16" height="28" rx="2" fill="#3B4451"/>`)
+};
+function plAptSvg(){
+  let w = "";
+  for(let r = 0; r < 4; r++){
+    for(let c = 0; c < 3; c++){
+      const glow = (r * 3 + c) % 3 === 0;
+      w += `<rect ${glow ? `class="pl-glow" style="animation-delay:${((r + c) % 4) * 0.7}s"` : ""} x="${72 + c*22}" y="${20 + r*20}" width="14" height="14" rx="2" fill="${glow ? "#FFB454" : "#3B4451"}"/>`;
+    }
+  }
+  return `<svg class="pl-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="10" width="80" height="108" rx="4" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/>${w}<rect x="92" y="100" width="16" height="18" fill="#3B4451"/><line x1="30" y1="118" x2="170" y2="118" stroke="#3B4451" stroke-width="3"/><circle class="pl-ring" cx="100" cy="10" r="14" fill="none" stroke="#5FD3C4" stroke-width="2"/></svg>`;
+}
+function plVillaSvg(){
+  return `<svg class="pl-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg"><rect x="136" y="26" width="12" height="22" fill="#3B4451"/><path d="M20 60L100 18L180 60Z" fill="#262C35" stroke="#FFB454" stroke-width="2.5" stroke-linejoin="round"/><rect x="32" y="60" width="136" height="58" fill="#262C35" stroke="#5FD3C4" stroke-width="2"/><rect class="pl-glow" x="44" y="72" width="26" height="20" rx="2" fill="#FFB454"/><rect class="pl-glow" style="animation-delay:1s" x="130" y="72" width="26" height="20" rx="2" fill="#FFB454"/><rect x="88" y="84" width="24" height="34" rx="2" fill="#3B4451"/><line x1="10" y1="118" x2="190" y2="118" stroke="#3B4451" stroke-width="3"/><circle class="pl-ring" cx="100" cy="40" r="16" fill="none" stroke="#5FD3C4" stroke-width="2"/></svg>`;
+}
+
+// ----- state & calculations -----
+const plan = { step:1, type:null, rooms:{}, devices:new Set(), visited3:false, name:"", light:{ type:"mini", lines:2, qty:null }, floors:1, floorRooms:[{}], floorTab:0 };
+
+function plFloorDefaults(kind){            // kind: "apartment" | "ground" | "upper"
+  const r = {};
+  PLAN_ROOMS.forEach(x => { r[x.id] = (x.def && x.def[kind]) || 0; });
+  return r;
+}
+function plSyncRooms(){                      // plan.rooms = total of all floors (everything else uses these totals)
+  const t = {};
+  PLAN_ROOMS.forEach(r => { t[r.id] = 0; });
+  plan.floorRooms.forEach(f => PLAN_ROOMS.forEach(r => { t[r.id] += f[r.id] || 0; }));
+  plan.rooms = t;
+  plan.light.qty = null;
+}
+function plSetType(type){
+  plan.type = type;
+  if(type === "villa"){ plan.floors = 2; plan.floorRooms = [plFloorDefaults("ground"), plFloorDefaults("upper")]; }
+  else { plan.floors = 1; plan.floorRooms = [plFloorDefaults("apartment")]; }
+  plan.floorTab = 0;
+  plSyncRooms();
+}
+function plSetFloors(n){
+  n = Math.max(1, Math.min(5, n));
+  while(plan.floorRooms.length < n) plan.floorRooms.push(plFloorDefaults(plan.floorRooms.length === 0 ? "ground" : "upper"));
+  plan.floorRooms.length = n;
+  plan.floors = n;
+  if(plan.floorTab >= n) plan.floorTab = n - 1;
+  plSyncRooms();
+}
+const PL_AR_FLOORS = ["الدور الأرضي","الدور الأول","الدور الثاني","الدور الثالث","الدور الرابع"];
+function plFloorName(i){
+  if(currentLang === "ar") return PL_AR_FLOORS[i] || ("الدور " + i);
+  return i === 0 ? pt("floorGround") : pt("floorN", { n: i });
+}
+function plFloorText(f){
+  return PLAN_ROOMS.filter(r => (f[r.id] || 0) > 0).map(r => `${plL(r.name)}: ${f[r.id]}`).join(pt("comma"));
+}
+function plRoomsLines(){                     // used by the WhatsApp message and the PDF
+  if(plan.floors > 1){
+    return [{ label: pt("floorsL"), text: String(plan.floors) }]
+      .concat(plan.floorRooms.map((f, i) => ({ label: plFloorName(i), text: plFloorText(f) })));
+  }
+  return [{ label: pt("roomsL"), text: plFloorText(plan.rooms) }];
+}
+function plDevPrice(d){
+  const p = d.light ? plLightProduct() : (d.product && PRODUCTS.find(x => x.name === d.product));
+  if(p){
+    const n = parseFloat(String(p.price).replace(/[^0-9.]/g, ""));
+    if(!isNaN(n)) return n;
+  }
+  if(d.light) return PLAN_LIGHT.fallbackPrice[plan.light.type][plan.light.lines] || 0;
+  return d.price || 0;
+}
+function plLightProduct(){
+  return PRODUCTS.find(x => x.name === PLAN_LIGHT.products[plan.light.type][plan.light.lines]) || null;
+}
+// Arabic product names: when the site is in Arabic and the product has "name_ar" in PRODUCTS, that name is used everywhere in the planner.
+function plDevProduct(d){
+  return d.light ? plLightProduct() : (d.product ? (PRODUCTS.find(x => x.name === d.product) || null) : null);
+}
+function plDevName(d){
+  const p = plDevProduct(d);
+  if(currentLang === "ar" && p && p.name_ar) return p.name_ar;
+  return plL(d.name);
+}
+function plLineName(d){
+  if(d.light){
+    const p = plLightProduct();
+    if(currentLang === "ar" && p && p.name_ar) return p.name_ar;
+    return `${plL(PLAN_LIGHT.optName[plan.light.type])} — ${plan.light.lines} ${pt("linesWord")}`;
+  }
+  return plDevName(d);
+}
+function plAutoQty(d){
+  let q = 0;
+  for(const rid in d.rooms){ q += (plan.rooms[rid] || 0) * d.rooms[rid]; }
+  return q;
+}
+function plQty(d){
+  const auto = plAutoQty(d);
+  if(d.light && plan.light.qty !== null && auto > 0) return plan.light.qty;
+  return auto;
+}
+function plWhere(d){
+  if(d.light && plan.light.qty !== null) return "";
+  const parts = [];
+  PLAN_ROOMS.forEach(r => {
+    const n = (plan.rooms[r.id] || 0) * (d.rooms[r.id] || 0);
+    if(n > 0) parts.push(`${plL(r.name)} ×${n}`);
+  });
+  return parts.join(pt("comma"));
+}
+function plPkgMatch(){
+  return PLAN_PACKAGES.find(p => p.devices.length === plan.devices.size && p.devices.every(id => plan.devices.has(id))) || null;
+}
+function plApplyPkg(id){
+  if(id === "custom"){ plan.devices = new Set(); return; }
+  const p = PLAN_PACKAGES.find(x => x.id === id);
+  if(p) plan.devices = new Set(p.devices);
+}
+function plCalc(){
+  const lines = [];
+  PLAN_DEVICES.forEach(d => {
+    if(!plan.devices.has(d.id)) return;
+    const qty = plQty(d);
+    if(qty <= 0) return;
+    const unit = plDevPrice(d);
+    lines.push({ d, qty, unit, total: qty * unit, name: plLineName(d) });
+  });
+  const sub = lines.reduce((s, l) => s + l.total, 0);
+  const pk = plPkgMatch();
+  const pct = pk && pk.discountPct ? pk.discountPct : 0;
+  const disc = Math.round(sub * pct / 100);
+  return { lines, sub, pct, disc, total: sub - disc };
+}
+function plMoney(n){
+  const s = Math.round(n).toLocaleString("en-US");
+  return currentLang === "ar" ? `${s} ج.م` : `EGP ${s}`;
+}
+function plStepOk(){
+  if(plan.step === 1) return !!plan.type;
+  if(plan.step === 2) return PLAN_ROOMS.some(r => (plan.rooms[r.id] || 0) > 0);
+  if(plan.step === 3) return plCalc().lines.length > 0;
+  return true;
+}
+
+// ----- rendering -----
+function plHeader(){
+  const labels = [pt("s1"), pt("s2"), pt("s3"), pt("s4")];
+  const bars = labels.map((l, i) => {
+    const n = i + 1;
+    return `<div class="pl-step ${n < plan.step ? "done" : ""} ${n === plan.step ? "active" : ""}"><div class="bar"></div><span>${n}. ${l}</span></div>`;
+  }).join("");
+  const intro = plan.step === 1
+    ? `<div class="pl-intro"><div class="pl-anim-sm">${PL_SCENES.intro()}</div><div><h4>${pt("introT")}</h4><p>${pt("introP")}</p></div></div>`
+    : "";
+  return `${intro}<div class="pl-steps">${bars}</div>`;
+}
+function plBodyType(){
+  return `<h3 class="pl-q">${pt("q1")}</h3><p class="pl-hint">${pt("q1h")}</p>
+  <div class="pl-types">
+    <button class="pl-type ${plan.type === "apartment" ? "sel" : ""}" data-pl="type" data-v="apartment">${plAptSvg()}<b>${pt("apt")}</b><small>${pt("aptD")}</small></button>
+    <button class="pl-type ${plan.type === "villa" ? "sel" : ""}" data-pl="type" data-v="villa">${plVillaSvg()}<b>${pt("villa")}</b><small>${pt("villaD")}</small></button>
+  </div>${plan.type === "villa" ? plFloorsBlock() : ""}`;
+}
+function plFloorsBlock(){
+  return `<div class="pl-floors"><h3 class="pl-q" style="font-size:1.1rem">${pt("qFloors")}</h3><p class="pl-hint" style="margin-bottom:12px">${pt("qFloorsH")}</p>
+    <div class="pl-count"><button data-pl="floors" data-d="-1" aria-label="-">−</button><span>${plan.floors}</span><button data-pl="floors" data-d="1" aria-label="+">+</button></div></div>`;
+}
+function plBodyRooms(){
+  const multi = plan.floors > 1;
+  const f = plan.floorRooms[plan.floorTab] || plan.floorRooms[0] || {};
+  const rows = PLAN_ROOMS.map(r => `<div class="pl-room"><div class="ico">${PL_ROOM_ICONS[r.id] || ""}</div><div class="lbl">${plL(r.name)}</div>
+    <div class="pl-count"><button data-pl="room" data-id="${r.id}" data-d="-1" aria-label="-">−</button><span>${f[r.id] || 0}</span><button data-pl="room" data-id="${r.id}" data-d="1" aria-label="+">+</button></div></div>`).join("");
+  let tabs = "", totals = "";
+  if(multi){
+    tabs = `<div class="pl-tabs">${plan.floorRooms.map((_, i) => `<button class="pl-tab ${i === plan.floorTab ? "sel" : ""}" data-pl="ftab" data-i="${i}">${plFloorName(i)}</button>`).join("")}</div>`;
+    totals = `<div class="pl-lbl" style="margin:18px 0 6px">${pt("totalRooms")}</div><div class="pl-chips">${PLAN_ROOMS.filter(r => (plan.rooms[r.id] || 0) > 0).map(r => `<span class="pl-chip">${plL(r.name)}: ${plan.rooms[r.id]}</span>`).join("")}</div>`;
+  }
+  return `<h3 class="pl-q">${multi ? pt("q2v") : pt("q2")}</h3><p class="pl-hint">${multi ? pt("q2vh") : pt("q2h")}</p>${tabs}<div class="pl-rooms">${rows}</div>${totals}`;
+}
+function plLightControls(qty){
+  const L = plan.light;
+  const types = ["mini","touch"].map(k => `<button class="pl-opt ${L.type === k ? "sel" : ""}" data-pl="ltype" data-v="${k}"><b>${plL(PLAN_LIGHT.optName[k])}</b><small>${plL(PLAN_LIGHT.optDesc[k])}</small></button>`).join("");
+  const lines = [2,3].map(n => `<button class="pl-opt small ${L.lines === n ? "sel" : ""}" data-pl="llines" data-v="${n}">${n} ${pt("linesWord")}</button>`).join("");
+  const count = qty > 0 ? `<div class="pl-lbl">${pt("lightCount")}</div><div class="pl-count"><button data-pl="lqty" data-d="-1" aria-label="-">−</button><span>${qty}</span><button data-pl="lqty" data-d="1" aria-label="+">+</button></div>` : "";
+  return `<div class="pl-light"><div class="pl-lbl">${pt("lightType")}</div><div class="pl-opts">${types}</div><div class="pl-lbl">${pt("lightLines")}</div><div class="pl-opts">${lines}</div><div class="pl-lbl" style="margin-top:0">${pt("lightHint")}</div>${count}</div>`;
+}
+function plBodyDevices(){
+  const match = plPkgMatch();
+  const chips = PLAN_PACKAGES.map(p => `<button class="pl-pkg ${match && match.id === p.id ? "sel" : ""}" data-pl="pkg" data-v="${p.id}">${plL(p.name)}<small>${plL(p.desc)}</small></button>`).join("")
+    + `<button class="pl-pkg ${match ? "" : "sel"}" data-pl="pkg" data-v="custom">${pt("custom")}<small>&nbsp;</small></button>`;
+  const cards = PLAN_DEVICES.map(d => {
+    const qty = plQty(d);
+    const disabled = qty === 0;
+    const on = plan.devices.has(d.id) && !disabled;
+    const prod = d.light ? plLightProduct() : (d.product && PRODUCTS.find(x => x.name === d.product));
+    const prodIdx = prod ? PRODUCTS.indexOf(prod) : -1;
+    const img = prod && prod.images && prod.images[0];
+    const thumb = img ? `<img src="${img}" alt="" loading="lazy">` : (PL_ICONS[d.icon] || PL_ICONS.switch);
+    const meta = disabled ? pt("noRoom") : `${pt("youNeed", { n: qty })} — ${pt("where")}: ${plWhere(d)}`;
+    return `<div class="pl-dev ${on ? "on" : ""} ${disabled ? "off" : ""}">
+      <div class="thumb">${thumb}</div>
+      <div class="info"><h4>${d.light ? plL(d.name) : plDevName(d)}</h4><p>${d.light ? plL(PLAN_LIGHT.desc[plan.light.type]) : plL(d.desc)}</p>${d.light ? plLightControls(qty) : ""}
+        <div class="meta">${meta}</div><div class="unit">${plMoney(plDevPrice(d))} ${pt("each")}</div>
+        <div class="row"><button class="pl-toggle" data-pl="dev" data-id="${d.id}" ${disabled ? "disabled" : ""}>${on ? pt("included") : pt("add")}</button>
+        <button class="pl-help" data-pl="help" data-id="${d.id}">${pt("whatIs")}</button>${prodIdx >= 0 ? `<button class="pl-help" data-pl="prod" data-idx="${prodIdx}">${pt("viewProd")}</button>` : ""}</div>
+      </div></div>`;
+  }).join("");
+  return `<h3 class="pl-q">${pt("q3")}</h3><p class="pl-hint">${pt("q3h")}</p><div class="pl-pkgs">${chips}</div><div class="pl-devs">${cards}</div>`;
+}
+function plBodySummary(){
+  const c = plCalc();
+  const chips = [`${pt("home")}: ${pt(plan.type === "villa" ? "villa" : "apt")}`]
+    .concat(plan.type === "villa" ? [`${pt("floorsL")}: ${plan.floors}`] : [])
+    .concat(PLAN_ROOMS.filter(r => (plan.rooms[r.id] || 0) > 0).map(r => `${plL(r.name)}: ${plan.rooms[r.id]}`))
+    .map(x => `<span class="pl-chip">${x}</span>`).join("");
+  const rows = c.lines.map(l => `<tr><td><b>${l.name}</b><div class="pl-where">${plWhere(l.d)}</div></td><td class="num">${l.qty}</td><td class="num">${plMoney(l.unit)}</td><td class="num"><b>${plMoney(l.total)}</b></td></tr>`).join("");
+  const subRows = c.disc > 0
+    ? `<div class="pl-sum-row"><span>${pt("subtotal")}</span><span>${plMoney(c.sub)}</span></div><div class="pl-sum-row"><span>${pt("discount")} (${c.pct}%)</span><span>− ${plMoney(c.disc)}</span></div>`
+    : "";
+  return `<h3 class="pl-q">${pt("q4")}</h3>
+    <div class="pl-chips">${chips}</div>
+    <div class="pl-table-wrap"><table class="pl-table"><thead><tr><th>${pt("colItem")}</th><th class="num">${pt("colQty")}</th><th class="num">${pt("colUnit")}</th><th class="num">${pt("colTotal")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${subRows}
+    <div class="pl-sum-total"><span>${pt("total")}</span><b>${plMoney(c.total)}</b></div>
+    <div class="pl-name"><label for="plName">${pt("yourName")}</label><input type="text" id="plName" value="${plEsc(plan.name)}" placeholder="${plEsc(pt("namePh"))}"></div>
+    <div class="pl-actions">
+      <button class="btn-primary" data-pl="wa">${pt("sendWa")}</button>
+      <button class="btn-ghost" data-pl="pdf">${pt("dlPdf")}</button>
+    </div>
+    <div class="pl-note">${pt("attach")}</div>
+    <div class="pl-note">${pt("disc")}</div>
+    <div class="pl-alexa"><b>${pt("alexaT")}</b> ${pt("alexaD")}</div>`;
+}
+function plFooter(){
+  if(plan.step === 4){
+    return `<div class="pl-foot"><div class="pl-nav"><button class="btn-ghost" data-pl="back">${pt("back")}</button></div><button class="btn-ghost" data-pl="restart">${pt("restart")}</button></div>`;
+  }
+  const ok = plStepOk();
+  const note = ok ? "" : pt(["", "needType", "needRoom", "needDev"][plan.step]);
+  const left = plan.step === 3
+    ? `<div class="pl-total">${pt("estimate")}: <b>${plMoney(plCalc().total)}</b>${note ? `<div class="pl-note" style="margin:4px 0 0">${note}</div>` : ""}</div>`
+    : `<div class="pl-note" style="margin:0">${note}</div>`;
+  const back = plan.step > 1 ? `<button class="btn-ghost" data-pl="back">${pt("back")}</button>` : "";
+  return `<div class="pl-foot">${left}<div class="pl-nav">${back}<button class="btn-primary" data-pl="next" ${ok ? "" : "disabled"}>${pt("next")}</button></div></div>`;
+}
+function plRender(){
+  const app = document.getElementById("plannerApp");
+  if(!app) return;
+  const t1 = document.getElementById("plTitle"); if(t1) t1.textContent = pt("title");
+  const t2 = document.getElementById("plDesc");  if(t2) t2.textContent = pt("desc");
+  const body = plan.step === 1 ? plBodyType() : plan.step === 2 ? plBodyRooms() : plan.step === 3 ? plBodyDevices() : plBodySummary();
+  app.innerHTML = plHeader() + body + plFooter();
+}
+
+// ----- explainer popup -----
+function plOpenExplain(id){
+  const d = PLAN_DEVICES.find(x => x.id === id);
+  if(!d) return;
+  const animKey = d.light ? (plan.light.type === "mini" ? "mini" : "switch") : d.anim;
+  const scene = PL_SCENES[animKey] ? PL_SCENES[animKey]() : PL_SCENES.intro();
+  const stepsObj = d.light ? PLAN_LIGHT.steps[plan.light.type] : d.steps;
+  const steps = ((stepsObj && (stepsObj[currentLang] || stepsObj.en)) || PL[currentLang].genSteps).map(s => `<li>${s}</li>`).join("");
+  document.getElementById("plModalBody").innerHTML = `<h3>${d.light ? plL(PLAN_LIGHT.optName[plan.light.type]) : plDevName(d)}</h3><div class="pl-anim">${scene}</div><h5>${pt("how")}</h5><ol>${steps}</ol>`;
+  document.getElementById("plModal").classList.add("open");
+  lockScroll();
+}
+function plCloseExplain(){
+  const m = document.getElementById("plModal");
+  if(m) m.classList.remove("open");
+  unlockScroll();
+}
+
+// ----- sending: WhatsApp text + PDF quote -----
+function plWaLink(){
+  const c = plCalc();
+  const lines = c.lines.map((l, i) => `${i + 1}. ${l.name} ×${l.qty} — ${plMoney(l.total)}`);
+  const roomsTxt = PLAN_ROOMS.filter(r => (plan.rooms[r.id] || 0) > 0).map(r => `${plL(r.name)}: ${plan.rooms[r.id]}`).join(pt("comma"));
+  let msg = `${pt("waIntro")}\n${pt("home")}: ${pt(plan.type === "villa" ? "villa" : "apt")}\n${plRoomsLines().map(x => `${x.label}: ${x.text}`).join("\n")}\n\n${lines.join("\n")}\n`;
+  if(c.disc > 0) msg += `\n${pt("discount")}: − ${plMoney(c.disc)}`;
+  msg += `\n${pt("total")}: ${plMoney(c.total)}\n\n${pt("customer")}: ${plan.name}\n${pt("pdfNote")}`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+}
+function plQuoteHtml(c){
+  const ar = currentLang === "ar";
+  const al = ar ? "right" : "left";
+  const ar2 = ar ? "left" : "right";
+  const date = new Date().toLocaleDateString(ar ? "ar-EG" : "en-GB", { year:"numeric", month:"long", day:"numeric" });
+  const roomsTxt = PLAN_ROOMS.filter(r => (plan.rooms[r.id] || 0) > 0).map(r => `${plL(r.name)}: ${plan.rooms[r.id]}`).join(pt("comma"));
+  const th = (txt, a) => `<th style="padding:10px 8px;background:#f1f3f5;color:#4b5563;font-size:13px;text-align:${a};border-bottom:2px solid #d9dee3">${txt}</th>`;
+  const td = (txt, a, extra) => `<td style="padding:10px 8px;border-bottom:1px solid #e5e8eb;font-size:14px;text-align:${a};vertical-align:top;${extra || ""}">${txt}</td>`;
+  const rows = c.lines.map(l => `<tr>${td(`<b>${plEsc(l.name)}</b><div style="font-size:12px;color:#6b7280;margin-top:3px">${plEsc(plWhere(l.d))}</div>`, al)}${td(l.qty, "center")}${td(plMoney(l.unit), ar2)}${td(plMoney(l.total), ar2, "font-weight:700;")}</tr>`).join("");
+  const discRows = c.disc > 0
+    ? `<div style="display:flex;justify-content:space-between;padding:6px 8px;font-size:14px;color:#4b5563"><span>${pt("subtotal")}</span><span>${plMoney(c.sub)}</span></div><div style="display:flex;justify-content:space-between;padding:6px 8px;font-size:14px;color:#4b5563"><span>${pt("discount")} (${c.pct}%)</span><span>− ${plMoney(c.disc)}</span></div>`
+    : "";
+  const info = (label, val) => `<div style="margin:3px 0;font-size:14px"><span style="color:#6b7280">${label}:</span> <b>${val}</b></div>`;
+  return `<div style="background:#ffffff;color:#1b1f24;min-height:1000px">
+    <div style="background:#14171C;padding:28px 40px"><div style="font-size:26px;font-weight:700;color:#FFB454">${plEsc(BUSINESS_NAME)}</div><div style="font-size:16px;margin-top:6px;color:#ffffff">${pt("pdfTitle")}</div></div>
+    <div style="padding:28px 40px">
+      ${info(pt("pdfFor"), plEsc(plan.name))}
+      ${info(pt("pdfDate"), date)}
+      ${info(pt("home"), pt(plan.type === "villa" ? "villa" : "apt"))}
+      ${plRoomsLines().map(x => info(x.label, plEsc(x.text))).join("")}
+      <table style="width:100%;border-collapse:collapse;margin-top:22px"><thead><tr>${th(pt("colItem"), al)}${th(pt("colQty"), "center")}${th(pt("colUnit"), ar2)}${th(pt("colTotal"), ar2)}</tr></thead><tbody>${rows}</tbody></table>
+      ${discRows}
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:16px 8px;margin-top:8px;border-top:2px solid #14171C"><span style="font-size:16px;font-weight:700">${pt("total")}</span><span style="font-size:24px;font-weight:700;color:#c4730f">${plMoney(c.total)}</span></div>
+      <div style="margin-top:28px;font-size:12px;color:#6b7280">${pt("pdfFoot")}</div>
+    </div></div>`;
+}
+async function plMakePdf(){
+  if(!window.html2canvas || !window.jspdf){ alert(pt("pdfFail")); return false; }
+  const host = document.createElement("div");
+  host.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
+  host.style.cssText = "position:absolute;left:-10000px;top:0;width:794px;background:#ffffff;font-family:Tahoma,Arial,sans-serif;";
+  host.innerHTML = plQuoteHtml(plCalc());
+  document.body.appendChild(host);
+  try{
+    const canvas = await window.html2canvas(host, { scale:2, backgroundColor:"#ffffff", useCORS:true, logging:false });
+    const pdf = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
+    const pageW = 210, pageH = 297;
+    const imgW = canvas.width;
+    const pxPerPage = Math.floor(imgW * pageH / pageW);
+    let y = 0, first = true;
+    while(y < canvas.height){
+      const sliceH = Math.min(pxPerPage, canvas.height - y);
+      const part = document.createElement("canvas");
+      part.width = imgW; part.height = sliceH;
+      const ctx = part.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, imgW, sliceH);
+      ctx.drawImage(canvas, 0, y, imgW, sliceH, 0, 0, imgW, sliceH);
+      if(!first) pdf.addPage();
+      pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pageW, sliceH * pageW / imgW);
+      first = false;
+      y += sliceH;
+    }
+    pdf.save(`smart-home-quote-${plan.name.replace(/[^\w\u0600-\u06FF]+/g, "-")}.pdf`);
+    return true;
+  }catch(err){
+    console.error(err);
+    alert(pt("pdfFail"));
+    return false;
+  }finally{
+    host.remove();
+  }
+}
+async function plSubmit(sendWa){
+  const input = document.getElementById("plName");
+  const name = ((input && input.value) || plan.name || "").trim();
+  if(!name){ alert(pt("nameReq")); if(input) input.focus(); return; }
+  plan.name = name;
+  if(sendWa) window.open(plWaLink(), "_blank");   // opened right away, inside the click, so browsers allow it
+  await plMakePdf();
+}
+
+// ----- events -----
+function plGo(step){
+  plan.step = step;
+  if(step === 3 && !plan.visited3){
+    plan.visited3 = true;
+    if(plan.devices.size === 0 && PLAN_PACKAGES.length) plApplyPkg((PLAN_PACKAGES.find(x => x.id === "comfort") || PLAN_PACKAGES[0]).id);
+  }
+  plRender();
+  const app = document.getElementById("plannerApp");
+  if(app && app.scrollIntoView) app.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function plOnClick(e){
+  const el = e.target.closest("[data-pl]");
+  if(!el) return;
+  const a = el.dataset.pl;
+  if(a === "type"){
+    if(plan.type !== el.dataset.v) plSetType(el.dataset.v);
+    plRender();
+  }else if(a === "room"){
+    const r = PLAN_ROOMS.find(x => x.id === el.dataset.id);
+    if(!r) return;
+    const fl = plan.floorRooms[plan.floorTab] || plan.floorRooms[0];
+    fl[r.id] = Math.max(0, Math.min(r.max, (fl[r.id] || 0) + Number(el.dataset.d)));
+    plSyncRooms();
+    plRender();
+  }else if(a === "floors"){
+    plSetFloors(plan.floors + Number(el.dataset.d));
+    plRender();
+  }else if(a === "ftab"){
+    plan.floorTab = Number(el.dataset.i);
+    plRender();
+  }else if(a === "pkg"){
+    plApplyPkg(el.dataset.v);
+    plRender();
+  }else if(a === "dev"){
+    const id = el.dataset.id;
+    if(plan.devices.has(id)) plan.devices.delete(id); else plan.devices.add(id);
+    plRender();
+  }else if(a === "help"){
+    plOpenExplain(el.dataset.id);
+  }else if(a === "ltype"){
+    plan.light.type = el.dataset.v; plRender();
+  }else if(a === "llines"){
+    plan.light.lines = Number(el.dataset.v); plRender();
+  }else if(a === "lqty"){
+    const d = PLAN_DEVICES.find(x => x.light);
+    plan.light.qty = Math.max(1, Math.min(99, plQty(d) + Number(el.dataset.d))); plRender();
+  }else if(a === "prod"){
+    openModal(Number(el.dataset.idx));
+  }else if(a === "next"){
+    if(plStepOk() && plan.step < 4) plGo(plan.step + 1);
+  }else if(a === "back"){
+    if(plan.step > 1) plGo(plan.step - 1);
+  }else if(a === "restart"){
+    plan.step = 1; plan.type = null; plan.rooms = {}; plan.devices = new Set(); plan.visited3 = false; plan.name = ""; plan.light = { type:"mini", lines:2, qty:null };
+    plan.floors = 1; plan.floorRooms = [{}]; plan.floorTab = 0;
+    plRender();
+  }else if(a === "wa"){
+    plSubmit(true);
+  }else if(a === "pdf"){
+    plSubmit(false);
+  }
+}
+const plAppEl = document.getElementById("plannerApp");
+if(plAppEl){
+  plAppEl.addEventListener("click", plOnClick);
+  plAppEl.addEventListener("input", e => { if(e.target && e.target.id === "plName") plan.name = e.target.value; });
+}
+document.getElementById("plModalX").addEventListener("click", plCloseExplain);
+document.getElementById("plModal").addEventListener("click", e => { if(e.target.id === "plModal") plCloseExplain(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && document.getElementById("plModal").classList.contains("open")) plCloseExplain(); });
+plRender();
+
 // ---------- Language toggle ----------
 document.getElementById("langToggle").addEventListener("click", ()=>{
   currentLang = currentLang === "en" ? "ar" : "en";
@@ -1574,6 +2496,8 @@ document.getElementById("langToggle").addEventListener("click", ()=>{
   buildProductGrid();
   buildFilters();
   renderCart();
+  plCloseExplain();
+  plRender();
 
   // refresh the static WhatsApp buttons with the newly translated message
   ["headerWa","heroWa","ctaWa","fabWa"].forEach(id=>{
